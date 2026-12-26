@@ -1,6 +1,6 @@
 """
-Aplikasi Streamlit — Prediksi Keinginan Pindah Kerja Peserta Pelatihan
-UAS Bengkel Koding Data Science (Ganjil 2026/2027)
+Aplikasi Streamlit - Prediksi Keinginan Pindah Kerja Peserta Pelatihan
+UAS Bengkel Koding Data Science (Universitas Dian Nuswantoro)
 """
 
 import os
@@ -11,8 +11,7 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 st.set_page_config(
-    page_title="Prediksi Pindah Kerja — UAS Bengkod DS",
-    page_icon="🎯",
+    page_title="Prediksi Pindah Kerja - UAS Bengkod DS",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -32,67 +31,61 @@ def load_artifacts():
 
 def get_risk_level(prob: float):
     if prob >= 0.65:
-        return "Tinggi", "#C44E52", "Prioritas tinggi untuk program retensi & evaluasi kompensasi/kepuasan kerja."
+        return "Tinggi", "#C44E52", "Perlu perhatian khusus dari tim HR terkait kepuasan kerja dan kompensasi."
     if prob >= 0.35:
-        return "Sedang", "#DD8452", "Perlu pemantauan berkala, diskusi karier (1-on-1), dan penguatan engagement."
-    return "Rendah", "#2A9D8F", "Risiko pindah kerja rendah; pertahankan kepuasan kerja dan peluang pengembangan."
+        return "Sedang", "#DD8452", "Disarankan melakukan diskusi karier dan memantau kenyamanan kerja peserta."
+    return "Rendah", "#2A9D8F", "Risiko pindah kerja tergolong rendah; pertahankan kondisi kerja saat ini."
 
 
-# Load artifacts
 model, meta = load_artifacts()
 
-# Header
-st.title("🎯 Prediksi Keinginan Pindah Kerja Peserta Pelatihan")
-st.caption(
-    "Capstone Project UAS Bengkel Koding Data Science — "
-    "Universitas Dian Nuswantoro (2026/2027)"
-)
+st.title("Prediksi Keinginan Pindah Kerja Peserta Pelatihan")
+st.caption("Capstone Project UAS Bengkel Koding Data Science - Universitas Dian Nuswantoro")
 
 if model is None or meta is None:
     st.error(
-        "File artefak model (`best_model.joblib` dan `model_metadata.joblib`) belum ditemukan "
-        "di direktori yang sama dengan `app.py`."
+        "File `best_model.joblib` dan `model_metadata.joblib` belum ditemukan "
+        "di folder yang sama dengan `app.py`."
     )
     st.info(
-        "Langkah cepat:\n"
-        "1. Jalankan seluruh cell di notebook `UAS_Bengkod.ipynb` pada Google Colab.\n"
-        "2. Download file `best_model.joblib` dan `model_metadata.joblib` dari cell terakhir.\n"
-        "3. Simpan kedua file tersebut di folder proyek (sejajar dengan `app.py`), lalu jalankan ulang aplikasi."
+        "Jalankan dulu seluruh cell di notebook `UAS_Bengkod.ipynb`, "
+        "download kedua file `.joblib` tersebut, lalu simpan sejajar dengan `app.py`."
     )
     st.stop()
 
-# Sidebar
+# Sidebar navigasi dan ringkasan model
 with st.sidebar:
-    st.header("Navigasi")
+    st.header("Menu")
     page = st.radio(
         "Pilih Halaman:",
-        ["🔮 Prediksi Peserta", "📊 Evaluasi 9 Model", "🧠 Feature Importance & Info"],
+        ["Prediksi Peserta", "Perbandingan 9 Model", "Feature Importance & Info"],
     )
     st.divider()
-    st.subheader("Ringkasan Model Aktif")
+    st.subheader("Info Model Aktif")
     st.markdown(f"**Model:** {meta['model_name']}")
     st.markdown(f"**Kategori:** {meta['category']}")
     st.markdown(f"**Skenario:** {meta['scenario']}")
+    if "balancing_method" in meta:
+        st.markdown(f"**Balancing:** {meta['balancing_method']}")
     m = meta["metrics"]
     st.metric("F1-Score (Test)", f"{m['f1_score']:.4f}")
     st.metric("ROC-AUC (Test)", f"{m['roc_auc']:.4f}")
     st.caption(
-        "Catatan: Fitur `sudah_ajukan_resign` tidak digunakan pada model "
-        "untuk menghindari *data leakage* (indikator pasca-keputusan)."
+        "Model dilatih pada data bebas duplikat (19.158 baris unik) dan tanpa kolom "
+        "`sudah_ajukan_resign` untuk menghindari data leakage."
     )
 
 # ==============================================================================
-# PAGE 1: PREDIKSI PESERTA
+# HALAMAN 1: PREDIKSI PESERTA
 # ==============================================================================
-if page == "🔮 Prediksi Peserta":
-    st.subheader("Formulir Input Data Peserta")
+if page == "Prediksi Peserta":
+    st.subheader("Form Input Data Peserta")
     st.write(
-        "Masukkan karakteristik peserta pelatihan di bawah ini untuk memprediksi "
-        "apakah peserta **berpotensi ingin pindah kerja** (`1`) atau **tidak** (`0`)."
+        "Isi data peserta di bawah ini untuk memprediksi apakah peserta cenderung "
+        "ingin pindah kerja (`1`) atau bertahan (`0`)."
     )
 
     defaults = meta["feature_defaults"]
-    ranges = meta["feature_ranges"]
     ord_opts = meta["ordinal_options"]
     nom_opts = meta["nominal_options"]
     jam_cap = meta["jam_pelatihan_cap"]
@@ -107,7 +100,7 @@ if page == "🔮 Prediksi Peserta":
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.markdown("#### 👤 Profil & Pendidikan")
+            st.markdown("#### Profil & Pendidikan")
             jenis_kelamin = st.selectbox(
                 "Jenis Kelamin",
                 nom_opts["jenis_kelamin"],
@@ -145,7 +138,7 @@ if page == "🔮 Prediksi Peserta":
             )
 
         with col2:
-            st.markdown("#### 💼 Pengalaman & Perusahaan")
+            st.markdown("#### Pengalaman & Perusahaan")
             pengalaman_relevan = st.selectbox(
                 "Pengalaman Relevan",
                 nom_opts["pengalaman_relevan"],
@@ -156,14 +149,14 @@ if page == "🔮 Prediksi Peserta":
                 min_value=0,
                 max_value=21,
                 value=int(round(defaults["lama_pengalaman_thn"])),
-                help="0 = <1 tahun, 21 = >20 tahun",
+                help="0 berarti <1 tahun, 21 berarti >20 tahun.",
             )
             jeda_pindah_kerja_thn = st.slider(
                 "Jeda Pindah Kerja Sebelumnya (tahun)",
                 min_value=0,
                 max_value=5,
                 value=int(round(defaults["jeda_pindah_kerja_thn"])),
-                help="0 = Belum pernah, 5 = >4 tahun",
+                help="0 berarti belum pernah pindah, 5 berarti >4 tahun.",
             )
             tipe_perusahaan = st.selectbox(
                 "Tipe Perusahaan Saat Ini",
@@ -176,7 +169,7 @@ if page == "🔮 Prediksi Peserta":
                 index=opt_index(ord_opts["ukuran_perusahaan"], defaults["ukuran_perusahaan"]),
             )
             indeks_pembangunan_kota = st.slider(
-                "Indeks Pembangunan Kota (0–1)",
+                "Indeks Pembangunan Kota (0 - 1)",
                 min_value=0.0,
                 max_value=1.0,
                 value=float(np.clip(defaults["indeks_pembangunan_kota"], 0.0, 1.0)),
@@ -191,17 +184,17 @@ if page == "🔮 Prediksi Peserta":
             )
 
         with col3:
-            st.markdown("#### 📈 Pelatihan, Kompensasi & Perilaku")
+            st.markdown("#### Pelatihan, Gaji & Aktivitas")
             jam_pelatihan = st.number_input(
                 "Jam Pelatihan",
                 min_value=0.0,
                 max_value=350.0,
                 value=float(defaults["jam_pelatihan"]),
                 step=1.0,
-                help=f"Nilai di atas {jam_cap['upper']:.1f} jam akan di-clip otomatis sesuai IQR data latih.",
+                help=f"Nilai di atas {jam_cap['upper']:.1f} jam otomatis dibatasi mengikuti IQR data latih.",
             )
             skor_tes_awal = st.slider(
-                "Skor Tes Awal (0–100)",
+                "Skor Tes Awal (0 - 100)",
                 min_value=0.0,
                 max_value=100.0,
                 value=float(defaults["skor_tes_awal"]),
@@ -214,7 +207,7 @@ if page == "🔮 Prediksi Peserta":
                 value=int(round(defaults["jumlah_modul_selesai"])),
             )
             skor_kepuasan_kerja = st.slider(
-                "Skor Kepuasan Kerja (30–90)",
+                "Skor Kepuasan Kerja (30 - 90)",
                 min_value=30.0,
                 max_value=90.0,
                 value=float(defaults["skor_kepuasan_kerja"]),
@@ -240,10 +233,9 @@ if page == "🔮 Prediksi Peserta":
                 index=opt_index(ord_opts["akses_lamaran_linkedin"], defaults["akses_lamaran_linkedin"]),
             )
 
-        submitted = st.form_submit_button("🔍 Prediksi Keinginan Pindah Kerja", use_container_width=True)
+        submitted = st.form_submit_button("Prediksi Keinginan Pindah Kerja", use_container_width=True)
 
     if submitted:
-        # Terapkan clipping jam_pelatihan identik dengan training
         jam_pelatihan_clipped = float(
             np.clip(jam_pelatihan, jam_cap["lower"], jam_cap["upper"])
         )
@@ -285,10 +277,10 @@ if page == "🔮 Prediksi Peserta":
         res_col1, res_col2, res_col3 = st.columns([1.4, 1, 1])
         with res_col1:
             if pred_class == 1:
-                st.error("### ⚠️ Prediksi: **INGIN PINDAH KERJA (1)**")
+                st.error("### Prediksi: **INGIN PINDAH KERJA (1)**")
             else:
-                st.success("### ✅ Prediksi: **TIDAK INGIN PINDAH KERJA (0)**")
-            st.markdown(f"**Rekomendasi HR:** {advice}")
+                st.success("### Prediksi: **TIDAK INGIN PINDAH KERJA (0)**")
+            st.markdown(f"**Catatan:** {advice}")
 
         with res_col2:
             st.metric("Probabilitas Ingin Pindah", f"{prob_leave * 100:.2f}%")
@@ -301,14 +293,14 @@ if page == "🔮 Prediksi Peserta":
                 unsafe_allow_html=True,
             )
 
-        with st.expander("Lihat Data Input yang Diproses Model"):
+        with st.expander("Lihat Data Input yang Masuk ke Model"):
             st.dataframe(input_df, use_container_width=True)
 
 # ==============================================================================
-# PAGE 2: EVALUASI 9 MODEL
+# HALAMAN 2: PERBANDINGAN 9 MODEL
 # ==============================================================================
-elif page == "📊 Evaluasi 9 Model":
-    st.subheader("Performa Model Terbaik & Perbandingan 9 Model")
+elif page == "Perbandingan 9 Model":
+    st.subheader("Hasil Evaluasi Model Terbaik dan Perbandingan 9 Model")
 
     m = meta["metrics"]
     c1, c2, c3, c4, c5 = st.columns(5)
@@ -320,7 +312,7 @@ elif page == "📊 Evaluasi 9 Model":
 
     st.divider()
     comp_df = pd.DataFrame(meta["comparison_table"])
-    st.markdown("#### Tabel Perbandingan 9 Model (3 Kategori × 3 Skenario)")
+    st.markdown("#### Tabel Perbandingan 9 Model (3 Kategori x 3 Skenario)")
     st.dataframe(
         comp_df.style.format(
             {"Accuracy": "{:.4f}", "Precision": "{:.4f}", "Recall": "{:.4f}", "F1-Score": "{:.4f}"}
@@ -328,7 +320,7 @@ elif page == "📊 Evaluasi 9 Model":
         use_container_width=True,
     )
 
-    st.markdown("#### Visualisasi Perbandingan Metrik")
+    st.markdown("#### Grafik Perbandingan Metrik")
     selected_metric = st.selectbox(
         "Pilih Metrik:",
         ["F1-Score", "Accuracy", "Precision", "Recall"],
@@ -337,7 +329,7 @@ elif page == "📊 Evaluasi 9 Model":
     pivot_df = comp_df.pivot(index="Model", columns="Skenario", values=selected_metric)
     fig, ax = plt.subplots(figsize=(9.5, 4.8))
     pivot_df.plot(kind="bar", ax=ax, color=["#E76F51", "#2A9D8F", "#264653"], width=0.72)
-    ax.set_title(f"Perbandingan {selected_metric} — 3 Kategori Model × 3 Skenario", fontweight="bold")
+    ax.set_title(f"Perbandingan {selected_metric} - 3 Kategori Model x 3 Skenario", fontweight="bold")
     ax.set_ylabel(selected_metric)
     ax.set_ylim(0, 1.1)
     ax.set_xlabel("")
@@ -349,19 +341,24 @@ elif page == "📊 Evaluasi 9 Model":
     st.pyplot(fig)
 
     st.info(
-        "**Catatan Analisis Penting:** Skenario *1. Direct Modeling* masih menyertakan "
-        "`sudah_ajukan_resign` (potensi *target leakage* tinggi), sehingga metriknya dapat tampak "
-        "tinggi secara semu. Model yang di-deploy dipilih dari skenario **bebas *data leakage*** "
-        "(*Preprocessing / Hyperparameter Tuning*) berdasarkan **F1-Score** tertinggi."
+        "Pada skenario Direct Modeling, skor tampak tinggi karena masih mengandung 5.842 baris "
+        "duplikat dan kolom `sudah_ajukan_resign` (data leakage). Model yang di-deploy dipilih "
+        "dari skenario bersih (bebas duplikat, bebas leakage, dan data latih diseimbangkan "
+        "memakai SMOTE) berdasarkan F1-Score tertinggi."
     )
 
 # ==============================================================================
-# PAGE 3: FEATURE IMPORTANCE & INFO
+# HALAMAN 3: FEATURE IMPORTANCE & INFO
 # ==============================================================================
 else:
-    st.subheader("Interpretasi Model Terbaik — Feature Importance")
+    st.subheader("Feature Importance (Faktor Paling Berpengaruh)")
     imp_df = pd.DataFrame(meta["feature_importance"])
-    top_k = st.slider("Jumlah fitur teratas ditampilkan:", min_value=5, max_value=len(imp_df), value=min(15, len(imp_df)))
+    top_k = st.slider(
+        "Jumlah fitur yang ditampilkan:",
+        min_value=5,
+        max_value=len(imp_df),
+        value=min(15, len(imp_df)),
+    )
 
     plot_imp = imp_df.head(top_k).sort_values("Importance_Mean", ascending=True)
     fig, ax = plt.subplots(figsize=(9.5, max(4.2, top_k * 0.35)))
@@ -373,28 +370,25 @@ else:
         alpha=0.9,
     )
     ax.set_title(
-        f"Top {top_k} Permutation Importance — {meta['model_name']} ({meta['scenario']})",
+        f"Top {top_k} Permutation Importance - {meta['model_name']} ({meta['scenario']})",
         fontweight="bold",
     )
-    ax.set_xlabel("Mean Decrease in F1-Score")
+    ax.set_xlabel("Rata-rata Penurunan F1-Score")
     plt.tight_layout()
     st.pyplot(fig)
 
-    st.dataframe(
-        imp_df.round(4),
-        use_container_width=True,
-    )
+    st.dataframe(imp_df.round(4), use_container_width=True)
 
     st.divider()
-    st.markdown("#### Penjelasan Fitur yang Dihapus (Anti-Leakage & Kualitas Data)")
+    st.markdown("#### Kolom yang Dihapus saat Preprocessing")
     st.markdown(
         """
-| Kolom yang Dihapus | Alasan |
+| Kolom | Alasan Penghapusan |
 |---|---|
-| `id_peserta` | Identitas unik tiap baris, tidak memiliki nilai prediktif. |
-| `kode_departemen_asal` | Kardinalitas sangat tinggi (14.944 nilai unik) dengan pemisah campur (`_` / `-`). |
-| `kode_kota` | Kardinalitas tinggi (>120 nilai unik setelah normalisasi); informasi kota sudah diwakili oleh `indeks_pembangunan_kota`. |
-| `tanggal_daftar` | Proporsi target antar tahun hampir identik (2023: 25.16% vs 2024: 24.93%). |
-| `sudah_ajukan_resign` | **Data Leakage kuat** (indikator pasca-keputusan: 71.0% vs 4.7%). |
+| `id_peserta` | Nomor ID unik tiap baris; dihapus dulu sebelum pengecekan duplikat sehingga 5.842 baris duplikat berhasil dibersihkan. |
+| `kode_departemen_asal` | Memiliki 14.944 nilai unik dengan pemisah campur (`_` dan `-`), terlalu banyak kategori dan rawan overfitting. |
+| `kode_kota` | Memiliki lebih dari 120 kode kota; informasi kota sudah terwakili oleh `indeks_pembangunan_kota`. |
+| `tanggal_daftar` | Proporsi peserta yang ingin pindah antara tahun 2023 dan 2024 hampir sama (~25%). |
+| `sudah_ajukan_resign` | Menyebabkan data leakage karena status sudah mengajukan resign merupakan kejadian setelah peserta memutuskan pindah. |
 """
     )

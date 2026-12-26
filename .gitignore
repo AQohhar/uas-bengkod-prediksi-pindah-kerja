@@ -1,0 +1,6 @@
+# File lokal khusus belajar dan file soal/dataset (jangan di-push ke GitHub)
+UAS_Bengkod_BELAJAR.ipynb
+UAS_DS_BENGKOD.csv
+*.pdf
+__pycache__/
+.ipynb_checkpoints/
